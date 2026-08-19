@@ -48,3 +48,16 @@ test('release.mjs can resolve npm to an absolute path via resolveNpmBin', async 
   assert.ok(npmPath, 'npm should be resolvable');
   assert.ok(path.isAbsolute(npmPath), 'resolved npm path should be absolute');
 });
+
+test('resolveNpmBin returns null when npm is not on a trusted PATH (fail-closed)', async () => {
+  const { resolveNpmBin } = await import('../../../packages/cli/lib/resolve-npm.mjs');
+  const saved = process.env.PATH;
+  try {
+    // Set PATH to a directory that has no npm — resolution must return null
+    process.env.PATH = '/nonexistent-dir-for-test';
+    const result = resolveNpmBin('npm');
+    assert.equal(result, null, 'must return null when npm is not found');
+  } finally {
+    process.env.PATH = saved;
+  }
+});

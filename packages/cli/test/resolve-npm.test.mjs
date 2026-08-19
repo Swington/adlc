@@ -20,25 +20,29 @@ test('resolveNpmBin finds npx on the real PATH', () => {
   assert.ok(isAbsolute(result), `expected absolute path, got: ${result}`);
 });
 
-test('empty PATH component is excluded', () => {
+test('empty PATH component is excluded (cwd shadow prevention)', () => {
   const saved = process.env.PATH;
+  const savedCwd = process.cwd();
   const tmpDir = mkdtempSync(join(tmpdir(), 'resolve-npm-'));
   try {
-    // Create a fake npm in the temp dir (simulating cwd having a malicious npm)
+    // Create a fake npm in the temp dir and chdir there so that an empty PATH
+    // component (which resolves to cwd) would find it.
     const fakeNpm = join(tmpDir, 'npm');
     writeFileSync(fakeNpm, '#!/bin/sh\necho fake\n');
     chmodSync(fakeNpm, 0o755);
+    process.chdir(tmpDir);
 
     // Find the real npm directory
     const realNpmDir = dirname(resolveNpmBin('npm'));
 
-    // Set PATH with an empty component first, then the real npm dir
+    // Set PATH with an empty component first (resolves to cwd), then the real npm dir
     process.env.PATH = `:${realNpmDir}`;
     const result = resolveNpmBin('npm');
     assert.ok(result !== null, 'expected npm to still be found');
     assert.ok(isAbsolute(result), `expected absolute path, got: ${result}`);
-    assert.ok(!result.startsWith(tmpDir), 'should not resolve from empty PATH component');
+    assert.ok(!result.startsWith(tmpDir), 'should not resolve from cwd via empty PATH component');
   } finally {
+    process.chdir(savedCwd);
     process.env.PATH = saved;
     rmSync(tmpDir, { recursive: true, force: true });
   }

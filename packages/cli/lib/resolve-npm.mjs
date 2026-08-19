@@ -14,6 +14,9 @@ export function resolveNpmBin(binName) {
   const pathEnv = process.env.PATH || process.env.Path || '';
   const dirs = pathEnv.split(delimiter).filter(d => d !== '' && isAbsolute(d));
   const isWin = process.platform === 'win32';
+  // Intentionally scoped to npm/npx: only .cmd and .exe are checked on Windows,
+  // matching npm's actual shim layout. Full PATHEXT coverage (e.g. .bat, .com)
+  // is not needed here and would widen the scope unnecessarily.
   const names = isWin ? [binName + '.cmd', binName + '.exe', binName] : [binName];
   for (const dir of dirs) {
     for (const name of names) {
