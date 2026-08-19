@@ -52,7 +52,10 @@ test('dispatching "review" shells out to `npx adversarial-review` with full argu
   assert.equal(error, undefined);
   assert.equal(code, 0);
   assert.equal(calls.length, 1, 'expected exactly one spawn call (no network access)');
-  assert.equal(calls[0].cmd, 'npx');
+  // Issue #421: npx is now resolved to an absolute path before spawning.
+  assert.match(calls[0].cmd, /npx/);
+  assert.ok(calls[0].cmd.startsWith('/') || /^[A-Z]:\\/i.test(calls[0].cmd),
+    `npx must be resolved to an absolute path, got: ${calls[0].cmd}`);
   assert.deepEqual(calls[0].args, ['adversarial-review', '--scope', 'working-tree', '--include-files']);
   assert.equal(calls[0].options.stdio, 'inherit');
 });

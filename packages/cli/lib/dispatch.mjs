@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getTool } from './registry.mjs';
+import { resolveExecutable } from './resolve-executable.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -144,10 +145,19 @@ function runBin(label, bin, args, spawnFn) {
 // passthrough instead -- this is how `adlc review` reaches the separate
 // `adversarial-review` CLI without vendoring it into this monorepo (issue #65).
 function runExternal(packageName, args, spawnFn) {
+  let npxPath;
+  try {
+    npxPath = resolveExecutable('npx');
+  } catch (err) {
+    return Promise.resolve({
+      code: 1,
+      error: `failed to resolve npx to a trusted path: ${err.message}`,
+    });
+  }
   return runChild(
     packageName,
     spawnFn,
-    'npx',
+    npxPath,
     [packageName, ...args],
     `failed to run npx ${packageName}`,
   );
