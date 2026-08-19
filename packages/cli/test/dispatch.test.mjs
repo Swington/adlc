@@ -5,7 +5,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { packageJsonPath, resolveBin, resolveRunnerBin } from '../lib/dispatch.mjs';
+import { isAbsolute } from 'node:path';
+import { EventEmitter } from 'node:events';
+import { packageJsonPath, resolveBin, resolveRunnerBin, dispatch } from '../lib/dispatch.mjs';
 import { isTool, suggest, TOOLS } from '../lib/registry.mjs';
 import { renderHelp } from '../lib/help.mjs';
 
@@ -191,6 +193,21 @@ test('packageJsonPath resolves local worktree devPath directly without escaping 
   assert.ok(devPath);
   const worktreeRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
   assert.ok(devPath.startsWith(worktreeRoot), `packageJsonPath (${devPath}) must resolve within current worktree (${worktreeRoot})`);
+});
+
+test('dispatch resolves npx to an absolute path for external tools', async () => {
+  let capturedCommand;
+  const mockSpawn = (command, args, opts) => {
+    capturedCommand = command;
+    const child = new EventEmitter();
+    child.kill = () => {};
+    process.nextTick(() => child.emit('exit', 0, null));
+    return child;
+  };
+  // 'review' is registered as external — it dispatches via npx
+  await dispatch('review', ['--help'], { spawnFn: mockSpawn });
+  assert.ok(capturedCommand !== 'npx', 'must not use bare npx');
+  assert.ok(isAbsolute(capturedCommand), `must use absolute path, got: ${capturedCommand}`);
 });
 
 test('packageJsonPath falls back to require.resolve if the local package.json has a mismatched name', () => {
