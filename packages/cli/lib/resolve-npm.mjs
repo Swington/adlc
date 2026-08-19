@@ -1,4 +1,4 @@
-import { accessSync, existsSync, constants } from 'node:fs';
+import { accessSync, existsSync, constants, statSync } from 'node:fs';
 import { delimiter, isAbsolute, join } from 'node:path';
 
 /**
@@ -23,9 +23,13 @@ export function resolveNpmBin(binName) {
       const fullPath = join(dir, name);
       try {
         if (isWin) {
-          if (existsSync(fullPath)) return fullPath;
+          if (existsSync(fullPath)) {
+            if (!statSync(fullPath).isFile()) continue;
+            return fullPath;
+          }
         } else {
           accessSync(fullPath, constants.X_OK);
+          if (!statSync(fullPath).isFile()) continue;
           return fullPath;
         }
       } catch {

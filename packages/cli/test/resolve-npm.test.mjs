@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, chmodSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, isAbsolute } from 'node:path';
 
@@ -69,6 +69,22 @@ test('relative PATH component is excluded', () => {
       result.startsWith(realNpmDir),
       `expected result from real dir (${realNpmDir}), got: ${result}`,
     );
+  } finally {
+    process.env.PATH = saved;
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('directory shadow is rejected', () => {
+  const saved = process.env.PATH;
+  const tmpDir = mkdtempSync(join(tmpdir(), 'resolve-npm-dirshadow-'));
+  try {
+    // Create a directory named 'npm' — it carries the execute bit on Unix
+    // but must not be accepted as a binary.
+    mkdirSync(join(tmpDir, 'npm'), { recursive: true });
+    process.env.PATH = tmpDir;
+    const result = resolveNpmBin('npm');
+    assert.strictEqual(result, null, 'directory named npm must not be selected');
   } finally {
     process.env.PATH = saved;
     rmSync(tmpDir, { recursive: true, force: true });
