@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import { packagePublishOrder, repinInternalDependencies } from '../../../scripts/release.mjs';
 
 test('release publish order keeps core first and cli last', () => {
@@ -39,4 +40,11 @@ test('release repins every internal @adlc dependency kind', () => {
   assert.equal(next.optionalDependencies['@adlc/rails-guard'], '1.1.0');
   assert.equal(next.dependencies.chalk, '^5.0.0');
   assert.equal(original.version, '1.0.2');
+});
+
+test('release.mjs can resolve npm to an absolute path via resolveNpmBin', async () => {
+  const { resolveNpmBin } = await import('../../../packages/cli/lib/resolve-npm.mjs');
+  const npmPath = resolveNpmBin('npm');
+  assert.ok(npmPath, 'npm should be resolvable');
+  assert.ok(path.isAbsolute(npmPath), 'resolved npm path should be absolute');
 });

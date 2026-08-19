@@ -21,6 +21,7 @@ import { join, dirname } from 'node:path';
 
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { resolveNpmBin } from '../packages/cli/lib/resolve-npm.mjs';
 // acorn is a devDependency of the PRIVATE root package, used only by repo
 // tooling. No published @adlc/* package gains a runtime dependency from it —
 // see the note on relativeSpecifiers for why a real parser is required here.
@@ -29,6 +30,17 @@ import { parse } from 'acorn';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PKGS = join(ROOT, 'packages');
 const PLUGINS = join(ROOT, 'plugins');
+
+function requireNpmPath() {
+  const npmPath = resolveNpmBin('npm');
+  if (!npmPath) {
+    throw new Error(
+      'npm could not be resolved to a trusted absolute path. ' +
+      'Ensure npm is installed and available on a non-relative, non-empty PATH entry.'
+    );
+  }
+  return npmPath;
+}
 
 function readJson(path) {
   return JSON.parse(readFileSync(path, 'utf8'));
@@ -45,7 +57,7 @@ function writeJson(path, value) {
  * tests can drive releaseMain without shelling out to npm.
  */
 function defaultRegenerateLockfile(root) {
-  execFileSync('npm', ['install', '--package-lock-only'], { cwd: root, stdio: 'inherit' });
+  execFileSync(requireNpmPath(), ['install', '--package-lock-only'], { cwd: root, stdio: 'inherit' });
 }
 
 export function packagePublishOrder(names) {
@@ -689,7 +701,7 @@ function packedFilePaths(dir, packImpl) {
 }
 
 function defaultPackImpl(dir) {
-  return execFileSync('npm', ['pack', '--dry-run', '--json'], {
+  return execFileSync(requireNpmPath(), ['pack', '--dry-run', '--json'], {
     cwd: dir,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
@@ -786,7 +798,7 @@ export function findPackagingProblems({ packagesDir = PKGS, pluginsDir = PLUGINS
 }
 
 function defaultPublishImpl(dir) {
-  execFileSync('npm', ['publish', '--provenance'], { cwd: dir, stdio: 'inherit' });
+  execFileSync(requireNpmPath(), ['publish', '--provenance'], { cwd: dir, stdio: 'inherit' });
 }
 
 export function releaseMain(
