@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { isAbsolute } from 'node:path';
 import { EventEmitter } from 'node:events';
 import { dispatch } from '../lib/dispatch.mjs';
 import { getTool, isTool } from '../lib/registry.mjs';
@@ -52,7 +53,9 @@ test('dispatching "review" shells out to `npx adversarial-review` with full argu
   assert.equal(error, undefined);
   assert.equal(code, 0);
   assert.equal(calls.length, 1, 'expected exactly one spawn call (no network access)');
-  assert.equal(calls[0].cmd, 'npx');
+  assert.ok(isAbsolute(calls[0].cmd), 'expected absolute path for npx, got: ' + calls[0].cmd);
+  assert.ok(calls[0].cmd.endsWith('/npx') || calls[0].cmd.endsWith('\\npx'),
+    'expected path ending in npx, got: ' + calls[0].cmd);
   assert.deepEqual(calls[0].args, ['adversarial-review', '--scope', 'working-tree', '--include-files']);
   assert.equal(calls[0].options.stdio, 'inherit');
 });
