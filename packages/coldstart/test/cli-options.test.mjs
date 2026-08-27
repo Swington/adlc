@@ -8,7 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseArgs } from '@adlc/core';
-import { USAGE, OPTIONS, parseMaxAgeDays } from '../lib/cli-options.mjs';
+import { USAGE, OPTIONS, parseMaxAgeDays, resolveTicketId } from '../lib/cli-options.mjs';
 
 test('--force defaults to false when omitted (caching stays ON by default)', () => {
   const { values } = parseArgs({ options: OPTIONS, args: ['T1'] });
@@ -45,6 +45,56 @@ test('USAGE documents every flag the options config actually declares', () => {
   }
   assert.match(USAGE, /--force/);
   assert.match(USAGE, /--max-age <days>/);
+});
+
+// ── --ticket flag (issue: uniform --ticket across ADLC gates) ───────────────
+
+test('OPTIONS declares --ticket as a string flag', () => {
+  const { values } = parseArgs({ options: OPTIONS, args: ['--ticket', 'T1'] });
+  assert.equal(values.ticket, 'T1');
+});
+
+test('--ticket is undefined when omitted (positional stays the source of truth)', () => {
+  const { values } = parseArgs({ options: OPTIONS, args: ['T1'] });
+  assert.equal(values.ticket, undefined);
+});
+
+test('USAGE documents --ticket <id>', () => {
+  assert.match(USAGE, /--ticket <id>/);
+});
+
+// ── resolveTicketId ─────────────────────────────────────────────────────────
+
+test('resolveTicketId: --ticket only → uses the flag value', () => {
+  const r = resolveTicketId('T1', undefined);
+  assert.equal(r.ok, true);
+  assert.equal(r.id, 'T1');
+});
+
+test('resolveTicketId: positional only → uses the positional (back-compat)', () => {
+  const r = resolveTicketId(undefined, 'T1');
+  assert.equal(r.ok, true);
+  assert.equal(r.id, 'T1');
+});
+
+test('resolveTicketId: --ticket and positional identical → accepted', () => {
+  const r = resolveTicketId('T1', 'T1');
+  assert.equal(r.ok, true);
+  assert.equal(r.id, 'T1');
+});
+
+test('resolveTicketId: --ticket and positional differ → error (exit-1 signal)', () => {
+  const r = resolveTicketId('T1', 'T2');
+  assert.equal(r.ok, false);
+  assert.match(r.error, /conflicting ticket ids/);
+  assert.match(r.error, /T1/);
+  assert.match(r.error, /T2/);
+});
+
+test('resolveTicketId: neither supplied → ok with undefined id (caller prints usage)', () => {
+  const r = resolveTicketId(undefined, undefined);
+  assert.equal(r.ok, true);
+  assert.equal(r.id, undefined);
 });
 
 // ── parseMaxAgeDays ─────────────────────────────────────────────────────────

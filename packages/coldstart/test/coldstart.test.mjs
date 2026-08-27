@@ -344,6 +344,40 @@ describe('CLI integration (no network)', () => {
     assert.equal(result.status, 1, `expected exit 1, got ${result.status}`);
   });
 
+  test('--ticket <id> selects the ticket equivalently to the positional', () => {
+    const ticketsPath = writeTickets(tmpDir, [{ id: 'T1', title: 'Login form', body: 'Create login.' }]);
+    const result = runCLI(['--ticket', 'T1', '--tickets', ticketsPath, '--prompt-only']);
+    assert.equal(result.status, 0, `expected exit 0, got ${result.status}\nstderr: ${result.stderr}`);
+    assert.ok(result.stdout.includes('Login form'), 'prompt output should include ticket title');
+    assert.ok(result.stdout.includes('T1'), 'prompt output should include ticket id');
+  });
+
+  test('--ticket with an identical positional is accepted (no conflict)', () => {
+    const ticketsPath = writeTickets(tmpDir, [{ id: 'T1', title: 'Login form', body: 'Create login.' }]);
+    const result = runCLI(['T1', '--ticket', 'T1', '--tickets', ticketsPath, '--prompt-only']);
+    assert.equal(result.status, 0, `expected exit 0, got ${result.status}\nstderr: ${result.stderr}`);
+    assert.ok(result.stdout.includes('T1'), 'prompt output should include ticket id');
+  });
+
+  test('--ticket conflicting with the positional → exit 1 with a clear message', () => {
+    const ticketsPath = writeTickets(tmpDir, [
+      { id: 'T1', title: 'First' },
+      { id: 'T2', title: 'Second' },
+    ]);
+    const result = runCLI(['T2', '--ticket', 'T1', '--tickets', ticketsPath, '--prompt-only']);
+    assert.equal(result.status, 1, `expected exit 1, got ${result.status}\nstdout: ${result.stdout}`);
+    assert.ok(
+      result.stderr.includes('conflicting ticket ids'),
+      `expected conflict error, got: ${result.stderr}`
+    );
+  });
+
+  test('--help documents --ticket <id>', () => {
+    const result = runCLI(['--help']);
+    assert.equal(result.status, 0, `expected exit 0, got ${result.status}\nstderr: ${result.stderr}`);
+    assert.match(result.stdout, /--ticket <id>/);
+  });
+
   test('--prompt-only output contains system and user sections', () => {
     const ticketsPath = writeTickets(tmpDir, [
       { id: 'T1', title: 'Add endpoint', body: 'Add POST /users endpoint' },

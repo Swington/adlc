@@ -178,6 +178,53 @@ test('ADLC_BUILD_GATE_BYPASS=1 with a writable .adlc → allow + audited manifes
   });
 });
 
+// ---- --ticket flag (uniform --ticket across ADLC gates) ----
+
+test('--ticket <id> selects the ticket equivalently to the positional', () => {
+  withTicketRepo([{ id: 'T1', title: 'x', category: 'feature' }], (dir) => {
+    const r = run(['--ticket', 'T1', '--depth', '999', '--json'], { cwd: dir });
+    assert.equal(r.code, 0, r.stdout || r.stderr);
+    const out = JSON.parse(r.stdout);
+    assert.equal(out.decision, 'allow');
+    assert.equal(out.ticket, 'T1');
+  });
+});
+
+test('--ticket resolves the same ticket a positional would (deny path parity)', () => {
+  withTicketRepo([{ id: 'T1', title: 'x', category: 'contract' }], (dir) => {
+    const viaFlag = run(['--ticket', 'T1', '--depth', '999', '--json'], { cwd: dir });
+    const viaPositional = run(['T1', '--depth', '999', '--json'], { cwd: dir });
+    assert.equal(viaFlag.code, 2);
+    assert.equal(viaPositional.code, 2);
+    assert.equal(JSON.parse(viaFlag.stdout).decision, JSON.parse(viaPositional.stdout).decision);
+  });
+});
+
+test('--ticket with an identical positional is accepted (no conflict)', () => {
+  withTicketRepo([{ id: 'T1', title: 'x', category: 'feature' }], (dir) => {
+    const r = run(['T1', '--ticket', 'T1', '--depth', '999', '--json'], { cwd: dir });
+    assert.equal(r.code, 0, r.stdout || r.stderr);
+    assert.equal(JSON.parse(r.stdout).ticket, 'T1');
+  });
+});
+
+test('--ticket conflicting with the positional → operational error, exit 1', () => {
+  withTicketRepo([
+    { id: 'T1', title: 'x', category: 'feature' },
+    { id: 'T2', title: 'y', category: 'feature' },
+  ], (dir) => {
+    const r = run(['T2', '--ticket', 'T1', '--json'], { cwd: dir });
+    assert.equal(r.code, 1, r.stdout || r.stderr);
+    assert.match(r.stderr, /conflicting ticket ids/);
+  });
+});
+
+test('--help documents --ticket <id>', () => {
+  const r = run(['--help']);
+  assert.equal(r.code, 0);
+  assert.match(r.stdout, /--ticket <id>/);
+});
+
 test('bad --depth-threshold value → operational error, exit 1', () => {
   withTicketRepo([{ id: 'T1', title: 'x' }], (dir) => {
     const r = run(['T1', '--depth-threshold', 'nope'], { cwd: dir });
