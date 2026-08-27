@@ -16,7 +16,7 @@ import { checkAll, resolveExpectedModel } from '../lib/gate.mjs';
 import { buildRecordPlan } from '../lib/cache.mjs';
 import { renderReport, buildJsonOutput, allPass } from '../lib/report.mjs';
 import { activeTickets } from '../lib/active-tickets.mjs';
-import { USAGE, OPTIONS, parseMaxAgeDays } from '../lib/cli-options.mjs';
+import { USAGE, OPTIONS, parseMaxAgeDays, resolveTicketId } from '../lib/cli-options.mjs';
 import { getKey } from '@adlc/gate-manifest/lib/sign.mjs';
 
 // lib/verdict.mjs (and the @adlc/gate-manifest package it pulls in) is
@@ -72,7 +72,13 @@ if (runAll) {
     opError('no active tickets found (all tickets are completed)');
   }
 } else {
-  const ticketId = positionals[0];
+  // Ticket id may come from --ticket (mirrors rails-guard/prosecute/
+  // gate-manifest) or the legacy positional; if both are given they must agree.
+  const resolved = resolveTicketId(values.ticket, positionals[0]);
+  if (!resolved.ok) {
+    opError(resolved.error);
+  }
+  const ticketId = resolved.id;
   if (!ticketId) {
     opError(USAGE);
   }
