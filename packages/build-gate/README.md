@@ -17,7 +17,7 @@ its build in a **degraded** session.
 ## Usage
 
 ```
-build-gate <ticket-id> [--depth <n>] [--session-bytes <n>] [--transcript <path>]
+build-gate <ticket-id> [--ticket <id>] [--depth <n>] [--session-bytes <n>] [--transcript <path>]
            [--depth-threshold <n>] [--bytes-threshold <n>] [--tickets <path>]
            [--reason <text>] [--json]
 ```
@@ -26,7 +26,8 @@ build-gate <ticket-id> [--depth <n>] [--session-bytes <n>] [--transcript <path>]
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `<ticket-id>` | — | Ticket to gate (required) |
+| `<ticket-id>` | — | Ticket to gate (required unless `--ticket` is given) |
+| `--ticket <id>` | — | Ticket to gate (alternative to the positional `<ticket-id>`; if both are given they must be identical). Mirrors `rails-guard`/`prosecute`/`gate-manifest` so orchestrators can pass `--ticket` uniformly |
 | `--depth <n>` | — | Precomputed tool-call-count depth signal |
 | `--session-bytes <n>` | — | Precomputed transcript byte-size signal |
 | `--transcript <path>` | — | Derive depth/session-bytes from this transcript file |
