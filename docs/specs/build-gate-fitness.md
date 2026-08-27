@@ -32,9 +32,10 @@ risk-tier/gate logic factored into a reusable toolkit"):
    - `lib/active-ticket.mjs` — the shared `ADLC_TICKET` env var /
      `.adlc/current-ticket.json` active-ticket convention, matching every
      other ADLC harness integration (codex, opencode, cursor, antigravity).
-   - `bin/build-gate.mjs` — the CLI: `adlc build-gate <ticket-id> [--depth
-     <n>] [--session-bytes <n>] [--transcript <path>] [...]`. Registered in
-     `packages/cli/lib/registry.mjs`.
+   - `bin/build-gate.mjs` — the CLI: `adlc build-gate <ticket-id> [--ticket
+     <id>] [--depth <n>] [--session-bytes <n>] [--transcript <path>] [...]`
+     (`--ticket` is an alias for the positional, matching the other ADLC
+     gates). Registered in `packages/cli/lib/registry.mjs`.
 2. **Claude Code hook** (`plugins/adlc-claude-code/hooks/adlc-hook.mjs`,
    `buildgate` mode) — Path B, self-enforcing: a new PreToolUse hook (same
    `Edit|Write|MultiEdit|NotebookEdit` matcher as `rails`) that resolves the

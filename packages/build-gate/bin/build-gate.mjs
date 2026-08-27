@@ -31,6 +31,7 @@ const CLI_DEFAULT_BYTES_THRESHOLD = 8 * 1024 * 1024;
 
 const { values, positionals } = parseArgs({
   options: {
+    ticket: { type: 'string' },
     depth: { type: 'string' },
     'session-bytes': { type: 'string' },
     transcript: { type: 'string' },
@@ -52,9 +53,11 @@ context-fitness signal (transcript depth/bytes) is past threshold, unless an
 audited override is recorded.
 
 Arguments:
-  <ticket-id>              Ticket to gate (required)
+  <ticket-id>              Ticket to gate (required unless --ticket is given)
 
 Options:
+  --ticket <id>            Ticket to gate (alternative to the positional; if both
+                           are given they must be identical)
   --depth <n>              Precomputed tool-call-count depth signal
   --session-bytes <n>      Precomputed transcript byte-size signal
   --transcript <path>      Derive depth/session-bytes from this transcript file
@@ -84,7 +87,18 @@ ADLC phase: P3 → P4 entry gate (C13)
   process.exit(0);
 }
 
-const ticketId = positionals[0];
+// Ticket id may come from --ticket (mirrors rails-guard/prosecute/
+// gate-manifest) or the legacy positional; if both are given they must agree.
+const flagTicket = values.ticket;
+const positionalTicket = positionals[0];
+if (
+  flagTicket !== undefined &&
+  positionalTicket !== undefined &&
+  flagTicket !== positionalTicket
+) {
+  opError(`conflicting ticket ids: --ticket ${flagTicket} vs positional ${positionalTicket} — pass only one`);
+}
+const ticketId = flagTicket ?? positionalTicket;
 if (!ticketId) {
   opError('usage: build-gate <ticket-id> [options] (use --help for details)');
 }

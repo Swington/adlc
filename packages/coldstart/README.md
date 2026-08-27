@@ -14,6 +14,7 @@ queue. Pennies per ticket; catches the #1 cause of build-phase flailing.
 
 ```
 coldstart <ticket-id> [options]
+coldstart --ticket <id> [options]
 coldstart --all     [options]
 ```
 
@@ -21,6 +22,7 @@ coldstart --all     [options]
 
 | Flag | Default | Description |
 |------|---------|-------------|
+| `--ticket <id>` | — | Ticket to gate (alternative to the positional `<ticket-id>`; if both are given they must be identical). Mirrors `rails-guard`/`prosecute`/`gate-manifest` so orchestrators can pass `--ticket` uniformly |
 | `--tickets <path>` | `.adlc/tickets.json` | Path to the tickets file |
 | `--all` | off | Run the gate on every ticket in the file |
 | `--force` | off | Bypass the cache entirely and re-audit every target ticket |
@@ -46,6 +48,9 @@ coldstart --all     [options]
 ```sh
 # Check a single ticket
 coldstart T1
+
+# Equivalent, using the --ticket flag (uniform across ADLC gates)
+coldstart --ticket T1
 
 # Check all tickets, output JSON
 coldstart --all --json
